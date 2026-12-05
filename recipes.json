@@ -1,0 +1,102 @@
+[
+  {
+    "id": "seed-pancakes",
+    "name": "Fluffy Pancakes",
+    "ingredients": [
+      {"name": "all-purpose flour", "quantity": 1.5, "unit": "cup"},
+      {"name": "milk", "quantity": 1.25, "unit": "cup"},
+      {"name": "egg", "quantity": 1, "unit": ""},
+      {"name": "sugar", "quantity": 1, "unit": "tbsp"},
+      {"name": "baking powder", "quantity": 3.5, "unit": "tsp"},
+      {"name": "butter", "quantity": 3, "unit": "tbsp"},
+      {"name": "salt", "quantity": 0.25, "unit": "tsp"}
+    ],
+    "instructions": "Whisk the flour, sugar, baking powder and salt in a bowl. Melt the butter. Make a well in the dry ingredients, pour in the milk, egg and melted butter, and mix until just combined. Heat a lightly oiled pan over medium heat, pour 1/4 cup of batter per pancake and cook until bubbles form, then flip and cook until golden.",
+    "preparationTimeMinutes": 20,
+    "category": "Breakfast",
+    "source": "User"
+  },
+  {
+    "id": "seed-chicken-stir-fry",
+    "name": "Chicken Stir Fry",
+    "ingredients": [
+      {"name": "chicken breast", "quantity": 500, "unit": "g"},
+      {"name": "broccoli", "quantity": 2, "unit": "cup"},
+      {"name": "red bell pepper", "quantity": 1, "unit": ""},
+      {"name": "soy sauce", "quantity": 3, "unit": "tbsp"},
+      {"name": "garlic", "quantity": 2, "unit": "clove"},
+      {"name": "ginger", "quantity": 1, "unit": "tbsp"},
+      {"name": "vegetable oil", "quantity": 2, "unit": "tbsp"}
+    ],
+    "instructions": "Slice the chicken into thin strips. Heat the oil in a wok over high heat and cook the chicken until browned, then set aside. Stir-fry the broccoli and pepper for 3 minutes, add the garlic and ginger, return the chicken, add the soy sauce and toss for 2 more minutes. Serve over rice.",
+    "preparationTimeMinutes": 25,
+    "category": "Dinner",
+    "source": "User"
+  },
+  {
+    "id": "seed-tomato-pasta",
+    "name": "Spaghetti al Pomodoro",
+    "ingredients": [
+      {"name": "spaghetti", "quantity": 400, "unit": "g"},
+      {"name": "canned tomatoes", "quantity": 800, "unit": "g"},
+      {"name": "garlic", "quantity": 3, "unit": "clove"},
+      {"name": "olive oil", "quantity": 3, "unit": "tbsp"},
+      {"name": "fresh basil", "quantity": 1, "unit": "handful"},
+      {"name": "parmesan", "quantity": 50, "unit": "g"}
+    ],
+    "instructions": "Cook the spaghetti in salted boiling water until al dente. Meanwhile, gently fry the sliced garlic in olive oil, add the tomatoes and simmer for 15 minutes, crushing them with a spoon. Toss the drained pasta with the sauce and torn basil, and top with grated parmesan.",
+    "preparationTimeMinutes": 30,
+    "category": "Dinner",
+    "source": "User"
+  },
+  {
+    "id": "seed-greek-salad",
+    "name": "Greek Salad",
+    "ingredients": [
+      {"name": "cucumber", "quantity": 1, "unit": ""},
+      {"name": "tomato", "quantity": 3, "unit": ""},
+      {"name": "red onion", "quantity": 0.5, "unit": ""},
+      {"name": "feta cheese", "quantity": 200, "unit": "g"},
+      {"name": "kalamata olives", "quantity": 0.5, "unit": "cup"},
+      {"name": "olive oil", "quantity": 3, "unit": "tbsp"},
+      {"name": "dried oregano", "quantity": 1, "unit": "tsp"}
+    ],
+    "instructions": "Chop the cucumber and tomatoes into chunks and thinly slice the onion. Combine in a bowl with the olives, place the feta on top, drizzle with olive oil and sprinkle with oregano.",
+    "preparationTimeMinutes": 15,
+    "category": "Salad",
+    "source": "User"
+  },
+  {
+    "id": "seed-lentil-soup",
+    "name": "Red Lentil Soup",
+    "ingredients": [
+      {"name": "red lentils", "quantity": 1, "unit": "cup"},
+      {"name": "onion", "quantity": 1, "unit": ""},
+      {"name": "carrot", "quantity": 2, "unit": ""},
+      {"name": "vegetable stock", "quantity": 1, "unit": "l"},
+      {"name": "ground cumin", "quantity": 1, "unit": "tsp"},
+      {"name": "lemon", "quantity": 0.5, "unit": ""}
+    ],
+    "instructions": "Dice the onion and carrots and soften them in a little oil. Stir in the cumin, then add the rinsed lentils and stock. Simmer for 20 minutes until the lentils break down, blend until smooth and finish with a squeeze of lemon.",
+    "preparationTimeMinutes": 35,
+    "category": "Soup",
+    "source": "User"
+  },
+  {
+    "id": "seed-chocolate-chip-cookies",
+    "name": "Chocolate Chip Cookies",
+    "ingredients": [
+      {"name": "butter", "quantity": 115, "unit": "g"},
+      {"name": "brown sugar", "quantity": 0.75, "unit": "cup"},
+      {"name": "egg", "quantity": 1, "unit": ""},
+      {"name": "vanilla extract", "quantity": 1, "unit": "tsp"},
+      {"name": "all-purpose flour", "quantity": 1.25, "unit": "cup"},
+      {"name": "baking soda", "quantity": 0.5, "unit": "tsp"},
+      {"name": "chocolate chips", "quantity": 1, "unit": "cup"}
+    ],
+    "instructions": "Preheat the oven to 180C. Cream the butter and brown sugar, then beat in the egg and vanilla. Mix in the flour and baking soda, then fold in the chocolate chips. Scoop tablespoons of dough onto a lined tray and bake for 10 to 12 minutes.",
+    "preparationTimeMinutes": 30,
+    "category": "Dessert",
+    "source": "User"
+  }
+]
