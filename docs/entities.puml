@@ -1,0 +1,41 @@
+@startuml entities
+!pragma layout smetana
+title Recipe Organizer - Entities
+
+class Recipe {
+  - recipeId : String
+  - name : String
+  - ingredients : List<Ingredient>
+  - instructions : String
+  - preparationTimeMinutes : int
+  - category : String
+  - source : String
+  + matches(query : String) : boolean
+  + getters()
+}
+
+class Ingredient {
+  - name : String
+  - quantity : double
+  - unit : String
+  + getters()
+}
+
+class RecipeCollection {
+  - recipes : Map<String, Recipe>
+  + add(recipe : Recipe) : void
+  + remove(recipeId : String) : boolean
+  + findById(recipeId : String) : Recipe
+  + getAll() : List<Recipe>
+  + search(query : String) : List<Recipe>
+}
+
+class RecipeFactory <<Factory>> {
+  + create(name, ingredients, instructions, prepMinutes, category, source) : Recipe
+  + createWithId(recipeId, name, ingredients, instructions, prepMinutes, category, source) : Recipe
+}
+
+Recipe "1" *-- "0..*" Ingredient : ingredients
+RecipeCollection "1" o-- "0..*" Recipe : recipes
+RecipeFactory ..> Recipe : <<creates>>
+@enduml
