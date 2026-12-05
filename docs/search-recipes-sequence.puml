@@ -1,0 +1,35 @@
+@startuml search-recipes-sequence
+title Search Recipes - sequence (user searches "tomato")
+
+actor User
+participant SearchRecipesView as View
+participant SearchRecipesController as Controller
+participant "SearchRecipesInteractor\n<<InputBoundary>>" as Interactor
+participant "FileRecipeDataAccessObject\n<<SearchRecipesDataAccessInterface>>" as DAO
+participant RecipeCollection as Collection
+participant "SearchRecipesPresenter\n<<OutputBoundary>>" as Presenter
+participant SearchRecipesViewModel as ViewModel
+
+User -> View : types "tomato", clicks Search
+View -> Controller : execute("tomato")
+Controller -> Interactor : execute(SearchRecipesInputData)
+alt query is blank
+  Interactor -> Presenter : prepareFailView("Please enter a recipe name or ingredient.")
+else query given
+  Interactor -> DAO : getAllRecipes()
+  DAO --> Interactor : List<Recipe>
+  Interactor -> Collection : search("tomato")
+  Collection --> Interactor : matching recipes
+  alt no matches
+    Interactor -> Presenter : prepareFailView("No recipes found for \"tomato\".")
+  else matches found
+    Interactor -> Presenter : prepareSuccessView(SearchRecipesOutputData)
+  end
+end
+Presenter -> ViewModel : update SearchRecipesState
+Presenter -> ViewModel : firePropertyChange()
+ViewModel --> View : propertyChange(event)
+View -> View : show results / error
+User -> View : selects a recipe
+View -> View : show ingredients, instructions, prep time
+@enduml

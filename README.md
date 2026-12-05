@@ -105,11 +105,12 @@ Main Flow:
 
 | Team Member | MVP Use Case | Issue | Status |
 |-------------|--------------|-------|--------|
-| Ali Ismail | Project base (entities, persistence, app shell) | #6 | In review |
+| Ali Ismail | Project base (entities, persistence, app shell) | #6 | Done, in review (PR #7) |
 | Nick Vatev | Add Recipe | #1 | To do |
-| Ali Ismail | Search Recipes | #4 | In review |
+| Ali Ismail | Search Recipes | #4 | Done, in review (PR #8) |
 | Vedant Kansara | Categorize Recipes | #2 | To do |
-| Ali Ismail | Discover Recipes (TheMealDB) | #5 | To do |
+| Ali Ismail | Discover Recipes (TheMealDB) | #5 | Done, in review (PR #9) |
+| TBD | Edit or Delete Recipe | #3 | Post-MVP |
 
 ---
 
@@ -212,13 +213,111 @@ Recipes). Work on your own branch, e.g. `feature/add-recipe`, and open a PR.
 ---
 
 ## API Usage
-**API Name:** TheMealDB (to be integrated in the Discover Recipes use case)
+
+**API Name:** TheMealDB (free test API key `1`, no sign-up needed)
 **Documentation:** https://www.themealdb.com/api.php
+**Successfully called:** yes, on 2026-12-05 (`search.php?s=arrabiata` returned HTTP 200 with
+"Spicy Arrabiata Penne", id 52771; a search with no matches returns `{"meals":null}`).
+
+**How it is used in the program (Discover Recipes):**
+
+| Endpoint | Used for |
+|----------|----------|
+| `https://www.themealdb.com/api/json/v1/1/search.php?s=<keyword>` | Find meals whose name contains the keyword |
+| `https://www.themealdb.com/api/json/v1/1/lookup.php?i=<id>` | Fetch one meal again when the user saves it |
+
+- `data_access.MealDbRecipeDataAccessObject` sends the requests with **OkHttp** and parses the
+  JSON with **org.json**. It *adapts* each meal (`strMeal`, `strCategory`, `strInstructions`,
+  `strIngredient1..20`, `strMeasure1..20`) into our `Recipe` and `Ingredient` entities. Measures
+  such as `"1 1/2 cups"` or `"200g"` are split into a quantity and a unit.
+- Discovered recipes get the id `mealdb-<idMeal>` and the source `TheMealDB`, so saving the same
+  meal twice is detected.
+- **Alternative flow:** if the network or API fails, the user sees *"TheMealDB is unavailable
+  right now. Please check your internet connection and try again."*. If there are no results,
+  they see *"No recipes found on TheMealDB for "<keyword>"."*.
+- Requests run on a background thread so the window never freezes. Unit tests use a fake
+  API (no network).
+
+---
+
+## Persistence
+
+`data_access.FileRecipeDataAccessObject` stores the whole collection in `recipes.json`
+(org.json). It loads every recipe when the app starts and rewrites the file after every
+change, so saved recipes are still there the next time the app starts. It implements one small
+interface per use case (Interface Segregation):
+
+| Interface | Methods | Used by |
+|-----------|---------|---------|
+| `SearchRecipesDataAccessInterface` | `getAllRecipes()` | Search Recipes |
+| `SaveDiscoveredRecipeDataAccessInterface` | `existsById(id)`, `save(recipe)` | Discover Recipes (save) |
+| `AddRecipeDataAccessInterface` | `save(recipe)` (+ checks as needed) | Add Recipe (Nick, to be added) |
+| `CategorizeRecipeDataAccessInterface` | get / update recipe | Categorize Recipes (Vedant, to be added) |
+
+---
+
+## Design Patterns
+
+| Pattern | Where | Why |
+|---------|-------|-----|
+| **Observer** | `ViewModel` (with `PropertyChangeSupport`), `ViewManagerModel`, `ViewManager`, every view | Presenters only update a view model, and the views that listen redraw themselves, so presenters never touch Swing. |
+| **Builder** | `app.AppBuilder` | The app is put together step by step (`addSearchRecipesView().addSearchRecipesUseCase()...build()`), so each teammate adds a use case by adding two methods instead of editing one huge constructor. |
+| **Factory** | `entity.RecipeFactory` | All recipe creation (user input, the JSON file, the API) goes through one place, which also generates the unique ids. |
+| **Adapter** | `data_access.MealDbRecipeDataAccessObject` | It converts TheMealDB's JSON format into our `Recipe` entities behind `DiscoverRecipesDataAccessInterface`, so the use case never depends on the external format. |
+
+Dependency injection through `AppBuilder` lets every interactor depend only on interfaces,
+which is how the tests swap in fakes.
+
+---
+
+## Testing and Coverage
+
+- JUnit 5 tests live in `src/test/java`, mirroring the main packages.
+- Interactor tests follow the course style: an in-memory fake data access object plus
+  anonymous presenter classes that assert on the output. The Discover tests use a
+  `FakeRecipeApi`, so **no test touches the network**.
+- `mvn test` writes the JaCoCo report to `target/site/jacoco/index.html`.
+- Current line coverage: **100%** for `entity`, `use_case`, `use_case.search_recipes` and
+  `use_case.discover_recipes`.
+- `mvn verify` also runs Checkstyle (`mystyle.xml`), currently with **0 violations**.
 
 ---
 
 ## Design Diagrams
-To be added in `docs/`.
+
+PlantUML sources are in [`docs/`](docs/). To view them, open them in IntelliJ with the
+*PlantUML Integration* plugin, or paste them into https://www.plantuml.com/plantuml.
+
+| Diagram | File |
+|---------|------|
+| UML class diagram of the entities | [`docs/entities.puml`](docs/entities.puml) |
+| Search Recipes Clean Architecture engine | [`docs/search-recipes-ca.puml`](docs/search-recipes-ca.puml) |
+| Search Recipes sequence diagram | [`docs/search-recipes-sequence.puml`](docs/search-recipes-sequence.puml) |
+
+---
+
+## Screenshots
+
+_To be added before the presentation (save them in `docs/screenshots/`):_
+- [ ] Search My Recipes: results for "tomato" with a recipe's details open
+- [ ] Search My Recipes: "No recipes found" message
+- [ ] Discover Recipes: TheMealDB results for "pasta"
+- [ ] Discover Recipes: "Saved ... to your recipes." confirmation
+- [ ] Discover Recipes: error message with the network turned off
+- [ ] Add Recipe form (Nick)
+- [ ] Categorize / filter by category (Vedant)
+
+---
+
+## Future Improvements
+
+- Edit or Delete Recipe (Use Case 5).
+- Discover by ingredient as well as by name (TheMealDB `filter.php?i=`), and by category.
+- Show recipe photos (`strMealThumb`) and the original source link in the details panel.
+- Let users enter a preparation time for discovered recipes (TheMealDB does not provide one).
+- Refresh the Search view automatically after a recipe is saved elsewhere in the app.
+- Swap `recipes.json` for a database by writing a new DAO that implements the same
+  interfaces; no use case would change.
 
 ---
 

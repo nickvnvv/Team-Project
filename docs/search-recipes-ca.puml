@@ -1,0 +1,58 @@
+@startuml search-recipes-ca
+!pragma layout smetana
+title Search Recipes - Clean Architecture engine
+skinparam packageStyle rectangle
+
+package "Frameworks & Drivers" #E3F2FD {
+  class SearchRecipesView
+  class FileRecipeDataAccessObject
+}
+
+package "Interface Adapters" #E8F5E9 {
+  class SearchRecipesController
+  class SearchRecipesPresenter
+  class SearchRecipesViewModel
+  class SearchRecipesState
+}
+
+package "Application Business Rules (use_case.search_recipes)" #FFF3E0 {
+  interface SearchRecipesInputBoundary {
+    + execute(SearchRecipesInputData) : void
+  }
+  class SearchRecipesInteractor
+  interface SearchRecipesOutputBoundary {
+    + prepareSuccessView(SearchRecipesOutputData) : void
+    + prepareFailView(String) : void
+  }
+  interface SearchRecipesDataAccessInterface {
+    + getAllRecipes() : List<Recipe>
+  }
+  class SearchRecipesInputData
+  class SearchRecipesOutputData
+}
+
+package "Enterprise Business Rules (entity)" #FCE4EC {
+  class RecipeCollection
+  class Recipe
+}
+
+SearchRecipesView --> SearchRecipesController : calls
+SearchRecipesView ..> SearchRecipesViewModel : observes
+SearchRecipesController --> SearchRecipesInputBoundary
+SearchRecipesController ..> SearchRecipesInputData : creates
+SearchRecipesInteractor ..|> SearchRecipesInputBoundary
+SearchRecipesInteractor --> SearchRecipesDataAccessInterface
+SearchRecipesInteractor --> SearchRecipesOutputBoundary
+SearchRecipesInteractor ..> SearchRecipesOutputData : creates
+SearchRecipesInteractor ..> RecipeCollection : search(query)
+RecipeCollection o-- Recipe
+SearchRecipesPresenter ..|> SearchRecipesOutputBoundary
+SearchRecipesPresenter --> SearchRecipesViewModel : updates
+SearchRecipesViewModel --> SearchRecipesState
+FileRecipeDataAccessObject ..|> SearchRecipesDataAccessInterface
+
+note bottom of SearchRecipesDataAccessInterface
+  Dependency Inversion: the interactor owns this
+  interface; the file DAO (outer layer) implements it.
+end note
+@enduml
