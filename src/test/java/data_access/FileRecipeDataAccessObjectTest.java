@@ -1,6 +1,7 @@
 package data_access;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,6 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import entity.Ingredient;
 import entity.Recipe;
 import entity.RecipeFactory;
 
@@ -75,5 +77,22 @@ class FileRecipeDataAccessObjectTest {
 
         assertThrows(UncheckedIOException.class,
             () -> new FileRecipeDataAccessObject(directory.toString(), new RecipeFactory()));
+    }
+
+    @Test
+    void saveWritesThroughToFile() {
+        final String file = tempDir.resolve("recipes.json").toString();
+        final RecipeFactory factory = new RecipeFactory();
+        final FileRecipeDataAccessObject dao = new FileRecipeDataAccessObject(file, factory);
+        final Recipe soup = factory.create("Lentil Soup", List.of(new Ingredient("lentils", 1, "cup")),
+                "Simmer.", 35, "Soup", "User");
+
+        assertFalse(dao.existsById(soup.getRecipeId()));
+        dao.save(soup);
+
+        final FileRecipeDataAccessObject reloaded = new FileRecipeDataAccessObject(file, factory);
+        assertTrue(reloaded.existsById(soup.getRecipeId()));
+        assertEquals("Lentil Soup", reloaded.getAllRecipes().get(0).getName());
+        assertEquals(35, reloaded.getAllRecipes().get(0).getPreparationTimeMinutes());
     }
 }

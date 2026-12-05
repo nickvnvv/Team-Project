@@ -16,6 +16,7 @@ import entity.Ingredient;
 import entity.Recipe;
 import entity.RecipeCollection;
 import entity.RecipeFactory;
+import use_case.discover_recipes.SaveDiscoveredRecipeDataAccessInterface;
 import use_case.search_recipes.SearchRecipesDataAccessInterface;
 
 /**
@@ -31,7 +32,8 @@ import use_case.search_recipes.SearchRecipesDataAccessInterface;
  * </ul>
  * Every method that changes the collection must call {@link #persist()}.
  */
-public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterface {
+public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterface,
+        SaveDiscoveredRecipeDataAccessInterface {
 
     private static final String KEY_ID = "id";
     private static final String KEY_NAME = "name";
@@ -69,6 +71,17 @@ public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterf
     @Override
     public List<Recipe> getAllRecipes() {
         return recipes.getAll();
+    }
+
+    @Override
+    public boolean existsById(String recipeId) {
+        return recipes.findById(recipeId) != null;
+    }
+
+    @Override
+    public void save(Recipe recipe) {
+        recipes.add(recipe);
+        persist();
     }
 
     /**
