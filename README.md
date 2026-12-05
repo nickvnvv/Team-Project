@@ -107,7 +107,7 @@ Main Flow:
 |-------------|--------------|-------|--------|
 | Ali Ismail | Project base (entities, persistence, app shell) | #6 | In review |
 | Nick Vatev | Add Recipe | #1 | To do |
-| Ali Ismail | Search Recipes | #4 | To do |
+| Ali Ismail | Search Recipes | #4 | In review |
 | Vedant Kansara | Categorize Recipes | #2 | To do |
 | Ali Ismail | Discover Recipes (TheMealDB) | #5 | To do |
 

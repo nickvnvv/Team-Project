@@ -11,7 +11,14 @@ import data_access.FileRecipeDataAccessObject;
 import entity.RecipeFactory;
 import interface_adapter.NavigationController;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.search_recipes.SearchRecipesController;
+import interface_adapter.search_recipes.SearchRecipesPresenter;
+import interface_adapter.search_recipes.SearchRecipesViewModel;
+import use_case.search_recipes.SearchRecipesInputBoundary;
+import use_case.search_recipes.SearchRecipesInteractor;
+import use_case.search_recipes.SearchRecipesOutputBoundary;
 import view.NavigationBar;
+import view.SearchRecipesView;
 import view.ViewManager;
 
 /**
@@ -40,12 +47,40 @@ public class AppBuilder {
     private final ViewManager viewManager;
     private String initialViewName = "";
 
+    private SearchRecipesViewModel searchRecipesViewModel;
+    private SearchRecipesView searchRecipesView;
+
     /**
      * Creates an application builder with no views.
      */
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+    }
+
+    /**
+     * Adds the Search Recipes view.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSearchRecipesView() {
+        searchRecipesViewModel = new SearchRecipesViewModel();
+        searchRecipesView = new SearchRecipesView(searchRecipesViewModel);
+        addView(searchRecipesView, searchRecipesViewModel.getViewName(), "Search My Recipes");
+        return this;
+    }
+
+    /**
+     * Adds the Search Recipes use case. Call {@link #addSearchRecipesView()} first.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSearchRecipesUseCase() {
+        final SearchRecipesOutputBoundary searchRecipesPresenter = new SearchRecipesPresenter(searchRecipesViewModel);
+        final SearchRecipesInputBoundary searchRecipesInteractor =
+                new SearchRecipesInteractor(recipeDataAccessObject, searchRecipesPresenter);
+        searchRecipesView.setSearchRecipesController(new SearchRecipesController(searchRecipesInteractor));
+        return this;
     }
 
     /**
