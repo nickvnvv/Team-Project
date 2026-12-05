@@ -19,6 +19,8 @@ public class Main {
      */
     public static void main(String[] args) {
         final JFrame application = new AppBuilder()
+                .addSearchRecipesView()
+                .addSearchRecipesUseCase()
                 .build();
 
         application.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
