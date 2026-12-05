@@ -21,6 +21,8 @@ public class Main {
         final JFrame application = new AppBuilder()
                 .addSearchRecipesView()
                 .addSearchRecipesUseCase()
+                .addDiscoverRecipesView()
+                .addDiscoverRecipesUseCase()
                 .build();
 
         application.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));
