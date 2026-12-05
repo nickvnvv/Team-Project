@@ -1,0 +1,82 @@
+package app;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+
+import data_access.FileRecipeDataAccessObject;
+import entity.RecipeFactory;
+import interface_adapter.NavigationController;
+import interface_adapter.ViewManagerModel;
+import view.NavigationBar;
+import view.ViewManager;
+
+/**
+ * Builds the application one view and one use case at a time (Builder pattern).
+ * This is the only class that knows about every layer; it creates each object and
+ * injects its dependencies.
+ *
+ * <p>To add a use case, add one {@code addXView()} method that creates the view model and
+ * view and calls {@link #addView}, and one {@code addXUseCase()} method that wires the
+ * presenter, interactor and controller. Then call both from {@link Main}.
+ */
+public class AppBuilder {
+
+    /** The file the user's recipe collection is stored in. */
+    public static final String RECIPES_FILE = "recipes.json";
+
+    private final JPanel cardPanel = new JPanel();
+    private final CardLayout cardLayout = new CardLayout();
+    private final ViewManagerModel viewManagerModel = new ViewManagerModel();
+    private final NavigationBar navigationBar = new NavigationBar(new NavigationController(viewManagerModel));
+
+    private final RecipeFactory recipeFactory = new RecipeFactory();
+    private final FileRecipeDataAccessObject recipeDataAccessObject =
+            new FileRecipeDataAccessObject(RECIPES_FILE, recipeFactory);
+
+    private final ViewManager viewManager;
+    private String initialViewName = "";
+
+    /**
+     * Creates an application builder with no views.
+     */
+    public AppBuilder() {
+        cardPanel.setLayout(cardLayout);
+        viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+    }
+
+    /**
+     * Builds the application window. The first view added is shown first.
+     *
+     * @return the application window
+     */
+    public JFrame build() {
+        final JFrame application = new JFrame("Recipe Organizer");
+        application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        application.add(navigationBar, BorderLayout.NORTH);
+        application.add(cardPanel, BorderLayout.CENTER);
+
+        viewManagerModel.setState(initialViewName);
+        viewManagerModel.firePropertyChange();
+
+        return application;
+    }
+
+    /**
+     * Registers a view with the card layout and adds a navigation button for it.
+     *
+     * @param view the view panel
+     * @param viewName the view's name, from its view model
+     * @param navigationLabel the text of its navigation button
+     */
+    private void addView(JPanel view, String viewName, String navigationLabel) {
+        cardPanel.add(view, viewName);
+        navigationBar.addDestination(navigationLabel, viewName);
+        if (initialViewName.isEmpty()) {
+            initialViewName = viewName;
+        }
+    }
+}
