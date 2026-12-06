@@ -1,22 +1,18 @@
 package view;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
 import java.awt.event.HierarchyEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 
 import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
+import javax.swing.ListModel;
 
 import interface_adapter.categorize_recipes.CategorizeRecipeController;
 import interface_adapter.categorize_recipes.CategorizeRecipeState;
@@ -27,12 +23,12 @@ import use_case.RecipeSummary;
 public class CategorizeRecipeView extends JPanel implements PropertyChangeListener {
 
     private static final int FIELD_COLUMNS = 20;
-    private static final int PADDING = 10;
+    private static final int CARD_PADDING = 16;
 
-    private final JTextField filterField = new JTextField(FIELD_COLUMNS);
-    private final JTextField categoryField = new JTextField(FIELD_COLUMNS);
-    private final JList<RecipeSummary> recipesList = new JList<>();
-    private final JLabel messageLabel = new JLabel(" ");
+    private final JTextField filterField = Widgets.textField(FIELD_COLUMNS, "e.g. Dessert");
+    private final JTextField categoryField = Widgets.textField(FIELD_COLUMNS, "e.g. Breakfast");
+    private final HintList<RecipeSummary> recipesList = new HintList<>(new DefaultListModel<>());
+    private final MessageBanner messageBanner = new MessageBanner();
     private final transient CategorizeRecipeViewModel categorizeRecipeViewModel;
     private transient CategorizeRecipeController categorizeRecipeController;
     private String activeFilter = "";
@@ -43,20 +39,17 @@ public class CategorizeRecipeView extends JPanel implements PropertyChangeListen
      * @param categorizeRecipeViewModel the view model this view displays
      */
     public CategorizeRecipeView(CategorizeRecipeViewModel categorizeRecipeViewModel) {
-        super(new BorderLayout(PADDING, PADDING));
+        super(new BorderLayout(Theme.GAP, Theme.GAP));
         this.categorizeRecipeViewModel = categorizeRecipeViewModel;
         categorizeRecipeViewModel.addPropertyChangeListener(this);
-        setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        messageLabel.putClientProperty("html.disable", Boolean.TRUE);
+        setBackground(Theme.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(Theme.PADDING, Theme.PADDING, Theme.PADDING, Theme.PADDING));
 
         configureRecipeList();
-        add(createFilterRow(), BorderLayout.NORTH);
-        add(new JScrollPane(recipesList), BorderLayout.CENTER);
-
-        final JPanel footer = new JPanel(new BorderLayout());
-        footer.add(createCategoryRow(), BorderLayout.NORTH);
-        footer.add(messageLabel, BorderLayout.SOUTH);
-        add(footer, BorderLayout.SOUTH);
+        add(Widgets.header("Categorize Recipes", "Sort your saved recipes into categories and filter them by category",
+                createFilterRow(), messageBanner), BorderLayout.NORTH);
+        add(Widgets.listScroller(recipesList), BorderLayout.CENTER);
+        add(createCategoryCard(), BorderLayout.SOUTH);
 
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()
@@ -75,59 +68,45 @@ public class CategorizeRecipeView extends JPanel implements PropertyChangeListen
         final CategorizeRecipeState state = categorizeRecipeViewModel.getState();
         if (state.getErrorMessage().isEmpty()) {
             showRecipes(state.getRecipes());
-            messageLabel.setForeground(getForeground());
-            messageLabel.setText(state.getMessage());
+            messageBanner.showSuccess(state.getMessage());
         }
         else {
-            messageLabel.setForeground(Color.RED);
-            messageLabel.setText(state.getErrorMessage());
+            messageBanner.showError(state.getErrorMessage());
         }
     }
 
     private JPanel createFilterRow() {
-        final JButton filterButton = new JButton("Filter");
+        final JButton filterButton = Widgets.secondaryButton("Filter");
         filterButton.addActionListener(event -> applyFilter());
         filterField.addActionListener(event -> applyFilter());
-        final JButton refreshButton = new JButton("Refresh");
+        final JButton refreshButton = Widgets.secondaryButton("Refresh");
         refreshButton.addActionListener(event -> refresh());
 
-        final JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        final JLabel filterLabel = new JLabel("Category filter (blank shows all)");
+        final JLabel filterLabel = Widgets.label("Category filter (blank shows all)");
         filterLabel.setLabelFor(filterField);
-        row.add(filterLabel);
-        row.add(filterField);
-        row.add(filterButton);
-        row.add(refreshButton);
-        return row;
+        return Widgets.row(filterLabel, filterField, filterButton, refreshButton);
     }
 
-    private JPanel createCategoryRow() {
-        final JButton updateButton = new JButton("Update Category");
+    private JPanel createCategoryCard() {
+        final JButton updateButton = Widgets.primaryButton("Update Category");
         updateButton.addActionListener(event -> updateCategory());
         categoryField.addActionListener(event -> updateCategory());
 
-        final JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        final JLabel categoryLabel = new JLabel("Category");
+        final JLabel categoryLabel = Widgets.label("Category");
         categoryLabel.setLabelFor(categoryField);
-        row.add(categoryLabel);
-        row.add(categoryField);
-        row.add(updateButton);
-        return row;
+        final JPanel row = Widgets.row(categoryLabel, categoryField, updateButton);
+        row.setBorder(BorderFactory.createEmptyBorder());
+
+        final RoundedPanel card = new RoundedPanel(new BorderLayout(), Theme.CARD, Theme.CARD_BORDER);
+        card.setBorder(BorderFactory.createEmptyBorder(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING));
+        card.add(row, BorderLayout.CENTER);
+        return card;
     }
 
     private void configureRecipeList() {
-        recipesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         recipesList.getAccessibleContext().setAccessibleName("Saved recipes");
-        final DefaultListCellRenderer renderer = new DefaultListCellRenderer();
-        renderer.putClientProperty("html.disable", Boolean.TRUE);
-        recipesList.setCellRenderer((list, recipe, index, selected, focused) -> {
-            String category = recipe.getCategory();
-            if (category.isBlank()) {
-                category = "Uncategorized";
-            }
-            final String label = recipe.getName() + " (" + category + ")";
-            return renderer.getListCellRendererComponent(list, label, index, selected, focused);
-        });
+        recipesList.setEmptyHint("Your saved recipes will appear here");
+        recipesList.setCellRenderer(new RecipeCellRenderer<>(RecipeSummary::getName, this::describeRecipe));
         recipesList.addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 final RecipeSummary selectedRecipe = recipesList.getSelectedValue();
@@ -148,6 +127,22 @@ public class CategorizeRecipeView extends JPanel implements PropertyChangeListen
                 recipesList.setSelectedIndex(index);
             }
         }
+        if (activeFilter.isEmpty()) {
+            recipesList.setEmptyHint("Your saved recipes will appear here");
+        }
+        else {
+            recipesList.setEmptyHint("No saved recipes in this category");
+        }
+    }
+
+    private String describeRecipe(int index) {
+        final ListModel<RecipeSummary> recipes = recipesList.getModel();
+        String description = "";
+        if (index < recipes.getSize()) {
+            final RecipeSummary recipe = recipes.getElementAt(index);
+            description = RecipeDetails.describe(recipe.getCategory(), recipe.getIngredientLines().size());
+        }
+        return description;
     }
 
     private String selectedRecipeId() {

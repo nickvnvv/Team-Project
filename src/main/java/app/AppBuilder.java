@@ -91,6 +91,7 @@ public class AppBuilder {
     public AppBuilder() {
         cardPanel.setLayout(cardLayout);
         viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+        viewManagerModel.addPropertyChangeListener(navigationBar);
     }
 
     /**
