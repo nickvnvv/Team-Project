@@ -95,4 +95,19 @@ class FileRecipeDataAccessObjectTest {
         assertEquals("Lentil Soup", reloaded.getAllRecipes().get(0).getName());
         assertEquals(35, reloaded.getAllRecipes().get(0).getPreparationTimeMinutes());
     }
+
+    @Test
+    void existsByNameIgnoresCaseAndSurvivesReload() {
+        final String file = tempDir.resolve("recipes.json").toString();
+        final RecipeFactory factory = new RecipeFactory();
+        final FileRecipeDataAccessObject dao = new FileRecipeDataAccessObject(file, factory);
+
+        assertFalse(dao.existsByName("Lentil Soup"));
+        dao.save(factory.create("Lentil Soup", List.of(new Ingredient("lentils", 1, "cup")),
+                "Simmer.", 35, "Soup", "User"));
+
+        final FileRecipeDataAccessObject reloaded = new FileRecipeDataAccessObject(file, factory);
+        assertTrue(reloaded.existsByName("  lentil SOUP "));
+        assertFalse(reloaded.existsByName("Lentil Stew"));
+    }
 }

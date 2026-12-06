@@ -16,6 +16,7 @@ import entity.Ingredient;
 import entity.Recipe;
 import entity.RecipeCollection;
 import entity.RecipeFactory;
+import use_case.add_recipe.AddRecipeDataAccessInterface;
 import use_case.discover_recipes.SaveDiscoveredRecipeDataAccessInterface;
 import use_case.search_recipes.SearchRecipesDataAccessInterface;
 
@@ -27,13 +28,13 @@ import use_case.search_recipes.SearchRecipesDataAccessInterface;
  * Segregation), so each interactor only sees the operations it needs. Teammates add
  * their interface to the {@code implements} list:
  * <ul>
- *     <li>{@code AddRecipeDataAccessInterface} (save) - Add Recipe, Nick</li>
+ *     <li>{@code AddRecipeDataAccessInterface} (existsByName / save) - Add Recipe, Nick</li>
  *     <li>{@code CategorizeRecipeDataAccessInterface} (get / update) - Categorize Recipes, Vedant</li>
  * </ul>
  * Every method that changes the collection must call {@link #persist()}.
  */
 public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterface,
-        SaveDiscoveredRecipeDataAccessInterface {
+        SaveDiscoveredRecipeDataAccessInterface, AddRecipeDataAccessInterface {
 
     private static final String KEY_ID = "id";
     private static final String KEY_NAME = "name";
@@ -76,6 +77,18 @@ public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterf
     @Override
     public boolean existsById(String recipeId) {
         return recipes.findById(recipeId) != null;
+    }
+
+    @Override
+    public boolean existsByName(String name) {
+        final String trimmedName = name.trim();
+        boolean found = false;
+        for (Recipe recipe : getCollection().getAll()) {
+            if (recipe.getName().trim().equalsIgnoreCase(trimmedName)) {
+                found = true;
+            }
+        }
+        return found;
     }
 
     @Override
