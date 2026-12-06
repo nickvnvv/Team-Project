@@ -1,24 +1,16 @@
 package view;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.Collections;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 
 import interface_adapter.discover_recipes.DiscoverRecipesController;
@@ -33,18 +25,17 @@ import interface_adapter.discover_recipes.SaveDiscoveredRecipeController;
  */
 public class DiscoverRecipesView extends JPanel implements PropertyChangeListener {
 
-    private static final int KEYWORD_COLUMNS = 25;
-    private static final int LIST_WIDTH = 260;
-    private static final int PADDING = 10;
-    private static final Color STATUS_COLOR = new Color(0, 110, 0);
+    private static final int KEYWORD_COLUMNS = 28;
+    private static final int LIST_WIDTH = 380;
 
-    private final JTextField keywordField = new JTextField(KEYWORD_COLUMNS);
-    private final JButton discoverButton = new JButton("Discover");
-    private final JButton saveButton = new JButton("Save to My Recipes");
-    private final JLabel messageLabel = new JLabel(" ");
+    private final JTextField keywordField = Widgets.textField(KEYWORD_COLUMNS, "e.g. chicken, curry, soup");
+    private final JButton discoverButton = Widgets.primaryButton("Discover");
+    private final JButton saveButton = Widgets.secondaryButton("Save to My Recipes");
+    private final MessageBanner messageBanner = new MessageBanner();
     private final DefaultListModel<String> resultsModel = new DefaultListModel<>();
-    private final JList<String> resultsList = new JList<>(resultsModel);
-    private final JTextArea detailsArea = new JTextArea();
+    private final HintList<String> resultsList = new HintList<>(resultsModel);
+    private final RecipeDetailsPanel detailsPanel =
+            new RecipeDetailsPanel("Select a recipe on the left to read it, then save it to your collection.");
 
     private final transient DiscoverRecipesViewModel discoverRecipesViewModel;
     private transient DiscoverRecipesController discoverRecipesController;
@@ -56,38 +47,26 @@ public class DiscoverRecipesView extends JPanel implements PropertyChangeListene
      * @param discoverRecipesViewModel the view model this view displays
      */
     public DiscoverRecipesView(DiscoverRecipesViewModel discoverRecipesViewModel) {
-        super(new BorderLayout(PADDING, PADDING));
+        super(new BorderLayout(Theme.GAP, Theme.GAP));
         this.discoverRecipesViewModel = discoverRecipesViewModel;
         discoverRecipesViewModel.addPropertyChangeListener(this);
-        setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+        setBackground(Theme.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(Theme.PADDING, Theme.PADDING, Theme.PADDING, Theme.PADDING));
 
         discoverButton.addActionListener(event -> discover());
         keywordField.addActionListener(event -> discover());
         saveButton.addActionListener(event -> saveSelected());
 
-        final JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        searchRow.add(new JLabel("Meal name or keyword:"));
-        searchRow.add(keywordField);
-        searchRow.add(discoverButton);
-        searchRow.add(saveButton);
-
-        final JPanel header = new JPanel(new GridLayout(0, 1));
-        header.add(new JLabel("Discover New Recipes (TheMealDB)"));
-        header.add(searchRow);
-        header.add(messageLabel);
-
-        resultsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        resultsList.setEmptyHint("Type a meal name or keyword and press Discover");
+        resultsList.getAccessibleContext().setAccessibleName("Discovered recipes");
+        resultsList.setCellRenderer(new RecipeCellRenderer<>(name -> name, this::describeResult));
         resultsList.addListSelectionListener(event -> showSelectedDetails());
-        detailsArea.setEditable(false);
-        detailsArea.setLineWrap(true);
-        detailsArea.setWrapStyleWord(true);
 
-        final JSplitPane body = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-                new JScrollPane(resultsList), new JScrollPane(detailsArea));
-        body.setDividerLocation(LIST_WIDTH);
-
-        add(header, BorderLayout.NORTH);
-        add(body, BorderLayout.CENTER);
+        add(Widgets.header("Discover New Recipes (TheMealDB)",
+                "Browse meals from TheMealDB and save the ones you like to your collection",
+                Widgets.row(Widgets.label("Meal name or keyword:"), keywordField, discoverButton, saveButton),
+                messageBanner), BorderLayout.NORTH);
+        add(Widgets.splitPane(Widgets.listScroller(resultsList), detailsPanel, LIST_WIDTH), BorderLayout.CENTER);
     }
 
     public void setDiscoverRecipesController(DiscoverRecipesController discoverRecipesController) {
@@ -105,21 +84,22 @@ public class DiscoverRecipesView extends JPanel implements PropertyChangeListene
 
     private void refresh() {
         final DiscoverRecipesState state = discoverRecipesViewModel.getState();
+        resultsList.setEmptyHint("");
         if (!state.getResultNames().equals(Collections.list(resultsModel.elements()))) {
             resultsModel.clear();
             for (String name : state.getResultNames()) {
                 resultsModel.addElement(name);
             }
-            detailsArea.setText("");
+            detailsPanel.clear();
             if (!resultsModel.isEmpty()) {
                 resultsList.setSelectedIndex(0);
             }
         }
         if (state.getErrorMessage().isEmpty()) {
-            showMessage(state.getStatusMessage(), STATUS_COLOR);
+            messageBanner.showSuccess(state.getStatusMessage());
         }
         else {
-            showMessage(state.getErrorMessage(), Color.RED);
+            messageBanner.showError(state.getErrorMessage());
         }
         setBusy(false);
     }
@@ -141,7 +121,7 @@ public class DiscoverRecipesView extends JPanel implements PropertyChangeListene
 
     private void runInBackground(Runnable request) {
         setBusy(true);
-        showMessage("Contacting TheMealDB...", Color.DARK_GRAY);
+        messageBanner.showInfo("Contacting TheMealDB...");
         new Thread(request, "themealdb-request").start();
     }
 
@@ -150,16 +130,19 @@ public class DiscoverRecipesView extends JPanel implements PropertyChangeListene
         saveButton.setEnabled(!busy);
     }
 
-    private void showMessage(String message, Color color) {
-        messageLabel.setForeground(color);
-        messageLabel.setText(message + " ");
-    }
-
     private void showSelectedDetails() {
         final int index = resultsList.getSelectedIndex();
         if (index >= 0) {
-            detailsArea.setText(discoverRecipesViewModel.getState().getResultDetails().get(index));
-            detailsArea.setCaretPosition(0);
+            detailsPanel.showDetails(discoverRecipesViewModel.getState().getResultDetails().get(index));
         }
+    }
+
+    private String describeResult(int index) {
+        final List<String> details = discoverRecipesViewModel.getState().getResultDetails();
+        String description = "";
+        if (index < details.size()) {
+            description = RecipeDetails.parse(details.get(index)).describe();
+        }
+        return description;
     }
 }

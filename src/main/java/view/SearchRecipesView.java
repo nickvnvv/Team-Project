@@ -1,23 +1,15 @@
 package view;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
 
 import interface_adapter.search_recipes.SearchRecipesController;
 import interface_adapter.search_recipes.SearchRecipesState;
@@ -29,15 +21,15 @@ import interface_adapter.search_recipes.SearchRecipesViewModel;
  */
 public class SearchRecipesView extends JPanel implements PropertyChangeListener {
 
-    private static final int QUERY_COLUMNS = 25;
-    private static final int LIST_WIDTH = 260;
-    private static final int PADDING = 10;
+    private static final int QUERY_COLUMNS = 28;
+    private static final int LIST_WIDTH = 380;
 
-    private final JTextField queryField = new JTextField(QUERY_COLUMNS);
-    private final JLabel errorLabel = new JLabel(" ");
+    private final JTextField queryField = Widgets.textField(QUERY_COLUMNS, "e.g. feta, pasta, pancakes");
+    private final MessageBanner messageBanner = new MessageBanner();
     private final DefaultListModel<String> resultsModel = new DefaultListModel<>();
-    private final JList<String> resultsList = new JList<>(resultsModel);
-    private final JTextArea detailsArea = new JTextArea();
+    private final HintList<String> resultsList = new HintList<>(resultsModel);
+    private final RecipeDetailsPanel detailsPanel =
+            new RecipeDetailsPanel("Select a recipe on the left to see its ingredients and instructions.");
 
     private final transient SearchRecipesViewModel searchRecipesViewModel;
     private transient SearchRecipesController searchRecipesController;
@@ -48,38 +40,25 @@ public class SearchRecipesView extends JPanel implements PropertyChangeListener 
      * @param searchRecipesViewModel the view model this view displays
      */
     public SearchRecipesView(SearchRecipesViewModel searchRecipesViewModel) {
-        super(new BorderLayout(PADDING, PADDING));
+        super(new BorderLayout(Theme.GAP, Theme.GAP));
         this.searchRecipesViewModel = searchRecipesViewModel;
         searchRecipesViewModel.addPropertyChangeListener(this);
-        setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+        setBackground(Theme.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(Theme.PADDING, Theme.PADDING, Theme.PADDING, Theme.PADDING));
 
-        final JButton searchButton = new JButton("Search");
+        final JButton searchButton = Widgets.primaryButton("Search");
         searchButton.addActionListener(event -> search());
         queryField.addActionListener(event -> search());
 
-        final JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        searchRow.add(new JLabel("Recipe name or ingredient:"));
-        searchRow.add(queryField);
-        searchRow.add(searchButton);
-        errorLabel.setForeground(Color.RED);
-
-        final JPanel header = new JPanel(new GridLayout(0, 1));
-        header.add(new JLabel("Search My Recipes"));
-        header.add(searchRow);
-        header.add(errorLabel);
-
-        resultsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        resultsList.setEmptyHint("Type a recipe name or ingredient and press Search");
+        resultsList.getAccessibleContext().setAccessibleName("Matching recipes");
+        resultsList.setCellRenderer(new RecipeCellRenderer<>(name -> name, this::describeResult));
         resultsList.addListSelectionListener(event -> showSelectedDetails());
-        detailsArea.setEditable(false);
-        detailsArea.setLineWrap(true);
-        detailsArea.setWrapStyleWord(true);
 
-        final JSplitPane body = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
-                new JScrollPane(resultsList), new JScrollPane(detailsArea));
-        body.setDividerLocation(LIST_WIDTH);
-
-        add(header, BorderLayout.NORTH);
-        add(body, BorderLayout.CENTER);
+        add(Widgets.header("Search My Recipes", "Find your saved recipes by name or ingredient",
+                Widgets.row(Widgets.label("Recipe name or ingredient:"), queryField, searchButton),
+                messageBanner), BorderLayout.NORTH);
+        add(Widgets.splitPane(Widgets.listScroller(resultsList), detailsPanel, LIST_WIDTH), BorderLayout.CENTER);
     }
 
     public void setSearchRecipesController(SearchRecipesController searchRecipesController) {
@@ -89,12 +68,13 @@ public class SearchRecipesView extends JPanel implements PropertyChangeListener 
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         final SearchRecipesState state = searchRecipesViewModel.getState();
+        resultsList.setEmptyHint("");
         resultsModel.clear();
         for (String name : state.getResultNames()) {
             resultsModel.addElement(name);
         }
-        detailsArea.setText("");
-        errorLabel.setText(state.getErrorMessage() + " ");
+        detailsPanel.clear();
+        messageBanner.showError(state.getErrorMessage());
         if (!resultsModel.isEmpty()) {
             resultsList.setSelectedIndex(0);
         }
@@ -107,8 +87,16 @@ public class SearchRecipesView extends JPanel implements PropertyChangeListener 
     private void showSelectedDetails() {
         final int index = resultsList.getSelectedIndex();
         if (index >= 0) {
-            detailsArea.setText(searchRecipesViewModel.getState().getResultDetails().get(index));
-            detailsArea.setCaretPosition(0);
+            detailsPanel.showDetails(searchRecipesViewModel.getState().getResultDetails().get(index));
         }
+    }
+
+    private String describeResult(int index) {
+        final List<String> details = searchRecipesViewModel.getState().getResultDetails();
+        String description = "";
+        if (index < details.size()) {
+            description = RecipeDetails.parse(details.get(index)).describe();
+        }
+        return description;
     }
 }
