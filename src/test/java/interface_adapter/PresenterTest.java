@@ -9,6 +9,9 @@ import org.junit.jupiter.api.Test;
 
 import entity.Ingredient;
 import entity.Recipe;
+import interface_adapter.add_recipe.AddRecipePresenter;
+import interface_adapter.add_recipe.AddRecipeState;
+import interface_adapter.add_recipe.AddRecipeViewModel;
 import interface_adapter.discover_recipes.DiscoverRecipesPresenter;
 import interface_adapter.discover_recipes.DiscoverRecipesState;
 import interface_adapter.discover_recipes.DiscoverRecipesViewModel;
@@ -17,6 +20,7 @@ import interface_adapter.search_recipes.SearchRecipesPresenter;
 import interface_adapter.search_recipes.SearchRecipesState;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
 import use_case.RecipeSummary;
+import use_case.add_recipe.AddRecipeOutputData;
 import use_case.discover_recipes.DiscoverRecipesOutputData;
 import use_case.discover_recipes.SaveDiscoveredRecipeOutputData;
 import use_case.search_recipes.SearchRecipesOutputData;
@@ -81,5 +85,34 @@ class PresenterTest {
         presenter.prepareFailView("No recipes found on TheMealDB for \"x\".");
         assertTrue(state.getResultIds().isEmpty());
         assertTrue(state.getResultDetails().isEmpty());
+    }
+
+    @Test
+    void addRecipePresenterKeepsFormOnFailureAndClearsItOnSuccess() {
+        final AddRecipeViewModel viewModel = new AddRecipeViewModel();
+        final int[] notifications = {0};
+        viewModel.addPropertyChangeListener(event -> notifications[0]++);
+        final AddRecipePresenter presenter = new AddRecipePresenter(viewModel);
+        final AddRecipeState state = viewModel.getState();
+        state.setName("Toast");
+        state.setIngredientsText("1 slice bread");
+
+        presenter.prepareFailView("Please enter the instructions.");
+        assertEquals("Please enter the instructions.", state.getErrorMessage());
+        assertEquals("", state.getSuccessMessage());
+        assertEquals("Toast", state.getName());
+
+        presenter.prepareSuccessView(new AddRecipeOutputData("Toast", 1));
+        assertEquals("", state.getErrorMessage());
+        assertEquals("Saved \"Toast\" with 1 ingredient to your recipes.", state.getSuccessMessage());
+        assertEquals("", state.getName());
+        assertEquals("", state.getIngredientsText());
+        assertEquals("", state.getInstructions());
+        assertEquals("", state.getPreparationTime());
+        assertEquals("", state.getCategory());
+
+        presenter.prepareSuccessView(new AddRecipeOutputData("Pancakes", 3));
+        assertEquals("Saved \"Pancakes\" with 3 ingredients to your recipes.", state.getSuccessMessage());
+        assertEquals(3, notifications[0]);
     }
 }

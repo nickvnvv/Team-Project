@@ -23,6 +23,8 @@ public class Main {
                 .addSearchRecipesUseCase()
                 .addDiscoverRecipesView()
                 .addDiscoverRecipesUseCase()
+                .addAddRecipeView()
+                .addAddRecipeUseCase()
                 .build();
 
         application.setMinimumSize(new Dimension(MIN_WIDTH, MIN_HEIGHT));

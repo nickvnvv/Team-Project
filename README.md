@@ -53,6 +53,10 @@ Main Flow:
 
 Alternative Flow: If required fields are missing, the application displays an error message.
 
+Validation: name, at least one ingredient line (e.g. `2 cup flour`) and instructions are
+required; the preparation time must be a positive whole number of minutes; the name must not
+already be used (ignoring case). Category is optional. Saved recipes get source `User`.
+
 ### Use Case 2: Search Recipes (Ali Ismail, issue #4)
 **Actor:** User
 **Description:** Allows the user to search their saved recipes.
@@ -106,7 +110,7 @@ Main Flow:
 | Team Member | MVP Use Case | Issue | Status |
 |-------------|--------------|-------|--------|
 | Ali Ismail | Project base (entities, persistence, app shell) | #6 | Done, in review (PR #7) |
-| Nick Vatev | Add Recipe | #1 | To do |
+| Nick Vatev | Add Recipe | #1 | Done, in review (PR #11) |
 | Ali Ismail | Search Recipes | #4 | Done, in review (PR #8) |
 | Vedant Kansara | Categorize Recipes | #2 | To do |
 | Ali Ismail | Discover Recipes (TheMealDB) | #5 | Done, in review (PR #9) |
@@ -251,7 +255,7 @@ interface per use case (Interface Segregation):
 |-----------|---------|---------|
 | `SearchRecipesDataAccessInterface` | `getAllRecipes()` | Search Recipes |
 | `SaveDiscoveredRecipeDataAccessInterface` | `existsById(id)`, `save(recipe)` | Discover Recipes (save) |
-| `AddRecipeDataAccessInterface` | `save(recipe)` (+ checks as needed) | Add Recipe (Nick, to be added) |
+| `AddRecipeDataAccessInterface` | `existsByName(name)`, `save(recipe)` | Add Recipe |
 | `CategorizeRecipeDataAccessInterface` | get / update recipe | Categorize Recipes (Vedant, to be added) |
 
 ---
@@ -277,8 +281,8 @@ which is how the tests swap in fakes.
   anonymous presenter classes that assert on the output. The Discover tests use a
   `FakeRecipeApi`, so **no test touches the network**.
 - `mvn test` writes the JaCoCo report to `target/site/jacoco/index.html`.
-- Current line coverage: **100%** for `entity`, `use_case`, `use_case.search_recipes` and
-  `use_case.discover_recipes`.
+- Current line coverage: **100%** for `entity`, `use_case`, `use_case.search_recipes`,
+  `use_case.discover_recipes` and `use_case.add_recipe`.
 - `mvn verify` also runs Checkstyle (`mystyle.xml`), currently with **0 violations**.
 
 ---
