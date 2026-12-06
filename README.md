@@ -112,7 +112,7 @@ Main Flow:
 | Ali Ismail | Project base (entities, persistence, app shell) | #6 | Done, in review (PR #7) |
 | Nick Vatev | Add Recipe | #1 | Done, in review (PR #11) |
 | Ali Ismail | Search Recipes | #4 | Done, in review (PR #8) |
-| Vedant Kansara | Categorize Recipes | #2 | To do |
+| Vedant Kansara | Categorize Recipes | #2 | Done. Assign or change a saved recipe's category, keep the change across restarts, and filter saved recipes by category. |
 | Ali Ismail | Discover Recipes (TheMealDB) | #5 | Done, in review (PR #9) |
 | TBD | Edit or Delete Recipe | #3 | Post-MVP |
 
@@ -256,7 +256,7 @@ interface per use case (Interface Segregation):
 | `SearchRecipesDataAccessInterface` | `getAllRecipes()` | Search Recipes |
 | `SaveDiscoveredRecipeDataAccessInterface` | `existsById(id)`, `save(recipe)` | Discover Recipes (save) |
 | `AddRecipeDataAccessInterface` | `existsByName(name)`, `save(recipe)` | Add Recipe |
-| `CategorizeRecipeDataAccessInterface` | get / update recipe | Categorize Recipes (Vedant, to be added) |
+| `CategorizeRecipeDataAccessInterface` | `getRecipe(recipeId)`, `updateRecipe(recipe)`, `getAllRecipes()` | Categorize Recipes |
 
 ---
 

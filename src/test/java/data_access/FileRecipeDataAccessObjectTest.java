@@ -2,6 +2,8 @@ package data_access;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -109,5 +112,59 @@ class FileRecipeDataAccessObjectTest {
         final FileRecipeDataAccessObject reloaded = new FileRecipeDataAccessObject(file, factory);
         assertTrue(reloaded.existsByName("  lentil SOUP "));
         assertFalse(reloaded.existsByName("Lentil Stew"));
+    }
+
+    @Test
+    void updatesSavedRecipeInPlaceAndPersistsItsCategory() throws IOException {
+        final Path file = tempDir.resolve("recipes.json");
+        Files.writeString(file, "[{\"id\":\"r1\",\"name\":\"Toast\",\"ingredients\":[]}]", StandardCharsets.UTF_8);
+        final RecipeFactory factory = new RecipeFactory();
+        final FileRecipeDataAccessObject dao = new FileRecipeDataAccessObject(file.toString(), factory);
+        final Recipe soup = factory.create("Soup", List.of(), "Simmer.", 30, "Lunch", "User");
+        dao.save(soup);
+        assertEquals("", dao.getRecipe("r1").getCategory());
+        final Recipe updated = factory.createWithId("r1", "Toast", List.of(), "", 0, "Breakfast", "");
+
+        assertTrue(dao.updateRecipe(updated));
+        assertEquals(List.of(updated, soup), dao.getAllRecipes());
+
+        final FileRecipeDataAccessObject reloaded = new FileRecipeDataAccessObject(file.toString(), factory);
+        assertEquals("Breakfast", reloaded.getRecipe("r1").getCategory());
+        assertEquals(List.of("r1", soup.getRecipeId()), reloaded.getAllRecipes().stream()
+                .map(Recipe::getRecipeId).collect(Collectors.toList()));
+        assertEquals("Lunch", reloaded.getRecipe(soup.getRecipeId()).getCategory());
+    }
+
+    @Test
+    void updatingMissingRecipeDoesNotInsertItOrRewriteFile() throws IOException {
+        final Path file = tempDir.resolve("recipes.json");
+        final RecipeFactory factory = new RecipeFactory();
+        final FileRecipeDataAccessObject dao = new FileRecipeDataAccessObject(file.toString(), factory);
+        final Recipe missing = factory.create("Toast", List.of(), "Toast it.", 5, "Breakfast", "User");
+        final String originalJson = Files.readString(file);
+
+        assertFalse(dao.updateRecipe(missing));
+        assertNull(dao.getRecipe(missing.getRecipeId()));
+        assertEquals(originalJson, Files.readString(file));
+    }
+
+    @Test
+    void failedUpdateRestoresOriginalRecipeAndCanBeRetried() throws IOException {
+        final Path directory = Files.createDirectory(tempDir.resolve("collection"));
+        final String file = directory.resolve("recipes.json").toString();
+        final RecipeFactory factory = new RecipeFactory();
+        final FileRecipeDataAccessObject dao = new FileRecipeDataAccessObject(file, factory);
+        final Recipe saved = factory.createWithId("r1", "Toast", List.of(), "Toast it.", 5, "Breakfast", "User");
+        final Recipe updated = factory.createWithId("r1", "Toast", List.of(), "Toast it.", 5, "Snack", "User");
+        dao.save(saved);
+        final Path relocated = Files.move(directory, tempDir.resolve("relocated"));
+
+        assertThrows(UncheckedIOException.class, () -> dao.updateRecipe(updated));
+        assertSame(saved, dao.getRecipe("r1"));
+
+        Files.move(relocated, directory);
+        assertEquals("Breakfast", new FileRecipeDataAccessObject(file, factory).getRecipe("r1").getCategory());
+        assertTrue(dao.updateRecipe(updated));
+        assertEquals("Snack", new FileRecipeDataAccessObject(file, factory).getRecipe("r1").getCategory());
     }
 }

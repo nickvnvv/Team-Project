@@ -15,6 +15,9 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.add_recipe.AddRecipeController;
 import interface_adapter.add_recipe.AddRecipePresenter;
 import interface_adapter.add_recipe.AddRecipeViewModel;
+import interface_adapter.categorize_recipes.CategorizeRecipeController;
+import interface_adapter.categorize_recipes.CategorizeRecipePresenter;
+import interface_adapter.categorize_recipes.CategorizeRecipeViewModel;
 import interface_adapter.discover_recipes.DiscoverRecipesController;
 import interface_adapter.discover_recipes.DiscoverRecipesPresenter;
 import interface_adapter.discover_recipes.DiscoverRecipesViewModel;
@@ -26,6 +29,9 @@ import interface_adapter.search_recipes.SearchRecipesViewModel;
 import use_case.add_recipe.AddRecipeInputBoundary;
 import use_case.add_recipe.AddRecipeInteractor;
 import use_case.add_recipe.AddRecipeOutputBoundary;
+import use_case.categorize_recipes.CategorizeRecipeInputBoundary;
+import use_case.categorize_recipes.CategorizeRecipeInteractor;
+import use_case.categorize_recipes.CategorizeRecipeOutputBoundary;
 import use_case.discover_recipes.DiscoverRecipesInputBoundary;
 import use_case.discover_recipes.DiscoverRecipesInteractor;
 import use_case.discover_recipes.DiscoverRecipesOutputBoundary;
@@ -36,6 +42,7 @@ import use_case.search_recipes.SearchRecipesInputBoundary;
 import use_case.search_recipes.SearchRecipesInteractor;
 import use_case.search_recipes.SearchRecipesOutputBoundary;
 import view.AddRecipeView;
+import view.CategorizeRecipeView;
 import view.DiscoverRecipesView;
 import view.NavigationBar;
 import view.SearchRecipesView;
@@ -75,6 +82,8 @@ public class AppBuilder {
     private DiscoverRecipesView discoverRecipesView;
     private AddRecipeViewModel addRecipeViewModel;
     private AddRecipeView addRecipeView;
+    private CategorizeRecipeViewModel categorizeRecipeViewModel;
+    private CategorizeRecipeView categorizeRecipeView;
 
     /**
      * Creates an application builder with no views.
@@ -165,6 +174,32 @@ public class AppBuilder {
         final AddRecipeInputBoundary addRecipeInteractor =
                 new AddRecipeInteractor(recipeDataAccessObject, addRecipePresenter, recipeFactory);
         addRecipeView.setAddRecipeController(new AddRecipeController(addRecipeInteractor));
+        return this;
+    }
+
+    /**
+     * Adds the Categorize Recipes view.
+     *
+     * @return this builder
+     */
+    public AppBuilder addCategorizeRecipeView() {
+        categorizeRecipeViewModel = new CategorizeRecipeViewModel();
+        categorizeRecipeView = new CategorizeRecipeView(categorizeRecipeViewModel);
+        addView(categorizeRecipeView, categorizeRecipeViewModel.getViewName(), "Categorize Recipes");
+        return this;
+    }
+
+    /**
+     * Adds the Categorize Recipes use case. Call {@link #addCategorizeRecipeView()} first.
+     *
+     * @return this builder
+     */
+    public AppBuilder addCategorizeRecipeUseCase() {
+        final CategorizeRecipeOutputBoundary categorizeRecipePresenter =
+                new CategorizeRecipePresenter(categorizeRecipeViewModel);
+        final CategorizeRecipeInputBoundary categorizeRecipeInteractor =
+                new CategorizeRecipeInteractor(recipeDataAccessObject, categorizeRecipePresenter, recipeFactory);
+        categorizeRecipeView.setCategorizeRecipeController(new CategorizeRecipeController(categorizeRecipeInteractor));
         return this;
     }
 
