@@ -110,7 +110,7 @@ Main Flow:
 | Team Member | MVP Use Case | Issue | Status |
 |-------------|--------------|-------|--------|
 | Ali Ismail | Project base (entities, persistence, app shell) | #6 | Done, in review (PR #7) |
-| Nick Vatev | Add Recipe | #1 | Done, in review |
+| Nick Vatev | Add Recipe | #1 | Done, in review (PR #11) |
 | Ali Ismail | Search Recipes | #4 | Done, in review (PR #8) |
 | Vedant Kansara | Categorize Recipes | #2 | To do |
 | Ali Ismail | Discover Recipes (TheMealDB) | #5 | Done, in review (PR #9) |
