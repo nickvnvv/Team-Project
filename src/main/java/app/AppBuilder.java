@@ -12,6 +12,9 @@ import data_access.MealDbRecipeDataAccessObject;
 import entity.RecipeFactory;
 import interface_adapter.NavigationController;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_recipe.AddRecipeController;
+import interface_adapter.add_recipe.AddRecipePresenter;
+import interface_adapter.add_recipe.AddRecipeViewModel;
 import interface_adapter.discover_recipes.DiscoverRecipesController;
 import interface_adapter.discover_recipes.DiscoverRecipesPresenter;
 import interface_adapter.discover_recipes.DiscoverRecipesViewModel;
@@ -20,6 +23,9 @@ import interface_adapter.discover_recipes.SaveDiscoveredRecipePresenter;
 import interface_adapter.search_recipes.SearchRecipesController;
 import interface_adapter.search_recipes.SearchRecipesPresenter;
 import interface_adapter.search_recipes.SearchRecipesViewModel;
+import use_case.add_recipe.AddRecipeInputBoundary;
+import use_case.add_recipe.AddRecipeInteractor;
+import use_case.add_recipe.AddRecipeOutputBoundary;
 import use_case.discover_recipes.DiscoverRecipesInputBoundary;
 import use_case.discover_recipes.DiscoverRecipesInteractor;
 import use_case.discover_recipes.DiscoverRecipesOutputBoundary;
@@ -29,6 +35,7 @@ import use_case.discover_recipes.SaveDiscoveredRecipeOutputBoundary;
 import use_case.search_recipes.SearchRecipesInputBoundary;
 import use_case.search_recipes.SearchRecipesInteractor;
 import use_case.search_recipes.SearchRecipesOutputBoundary;
+import view.AddRecipeView;
 import view.DiscoverRecipesView;
 import view.NavigationBar;
 import view.SearchRecipesView;
@@ -66,6 +73,8 @@ public class AppBuilder {
     private SearchRecipesView searchRecipesView;
     private DiscoverRecipesViewModel discoverRecipesViewModel;
     private DiscoverRecipesView discoverRecipesView;
+    private AddRecipeViewModel addRecipeViewModel;
+    private AddRecipeView addRecipeView;
 
     /**
      * Creates an application builder with no views.
@@ -131,6 +140,31 @@ public class AppBuilder {
                 mealDbDataAccessObject, recipeDataAccessObject, saveDiscoveredRecipePresenter);
         discoverRecipesView.setSaveDiscoveredRecipeController(
                 new SaveDiscoveredRecipeController(saveDiscoveredRecipeInteractor));
+        return this;
+    }
+
+    /**
+     * Adds the Add Recipe view.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAddRecipeView() {
+        addRecipeViewModel = new AddRecipeViewModel();
+        addRecipeView = new AddRecipeView(addRecipeViewModel);
+        addView(addRecipeView, addRecipeViewModel.getViewName(), "Add Recipe");
+        return this;
+    }
+
+    /**
+     * Adds the Add Recipe use case. Call {@link #addAddRecipeView()} first.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAddRecipeUseCase() {
+        final AddRecipeOutputBoundary addRecipePresenter = new AddRecipePresenter(addRecipeViewModel);
+        final AddRecipeInputBoundary addRecipeInteractor =
+                new AddRecipeInteractor(recipeDataAccessObject, addRecipePresenter, recipeFactory);
+        addRecipeView.setAddRecipeController(new AddRecipeController(addRecipeInteractor));
         return this;
     }
 
