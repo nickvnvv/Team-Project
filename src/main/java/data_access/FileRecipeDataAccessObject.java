@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +18,7 @@ import entity.Recipe;
 import entity.RecipeCollection;
 import entity.RecipeFactory;
 import use_case.add_recipe.AddRecipeDataAccessInterface;
+import use_case.categorize_recipes.CategorizeRecipeDataAccessInterface;
 import use_case.discover_recipes.SaveDiscoveredRecipeDataAccessInterface;
 import use_case.search_recipes.SearchRecipesDataAccessInterface;
 
@@ -25,16 +27,11 @@ import use_case.search_recipes.SearchRecipesDataAccessInterface;
  * object is created and the whole file is rewritten after every change.
  *
  * <p>This class implements one small data access interface per use case (Interface
- * Segregation), so each interactor only sees the operations it needs. Teammates add
- * their interface to the {@code implements} list:
- * <ul>
- *     <li>{@code AddRecipeDataAccessInterface} (existsByName / save) - Add Recipe, Nick</li>
- *     <li>{@code CategorizeRecipeDataAccessInterface} (get / update) - Categorize Recipes, Vedant</li>
- * </ul>
+ * Segregation), so each interactor only sees the operations it needs.
  * Every method that changes the collection must call {@link #persist()}.
  */
 public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterface,
-        SaveDiscoveredRecipeDataAccessInterface, AddRecipeDataAccessInterface {
+        SaveDiscoveredRecipeDataAccessInterface, AddRecipeDataAccessInterface, CategorizeRecipeDataAccessInterface {
 
     private static final String KEY_ID = "id";
     private static final String KEY_NAME = "name";
@@ -70,17 +67,17 @@ public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterf
     }
 
     @Override
-    public List<Recipe> getAllRecipes() {
+    public synchronized List<Recipe> getAllRecipes() {
         return recipes.getAll();
     }
 
     @Override
-    public boolean existsById(String recipeId) {
-        return recipes.findById(recipeId) != null;
+    public synchronized boolean existsById(String recipeId) {
+        return getRecipe(recipeId) != null;
     }
 
     @Override
-    public boolean existsByName(String name) {
+    public synchronized boolean existsByName(String name) {
         final String trimmedName = name.trim();
         boolean found = false;
         for (Recipe recipe : getCollection().getAll()) {
@@ -92,9 +89,35 @@ public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterf
     }
 
     @Override
-    public void save(Recipe recipe) {
-        recipes.add(recipe);
-        persist();
+    public synchronized Recipe getRecipe(String recipeId) {
+        return getCollection().findById(recipeId);
+    }
+
+    @Override
+    public synchronized boolean updateRecipe(Recipe recipe) {
+        final boolean exists = existsById(recipe.getRecipeId());
+        if (exists) {
+            save(recipe);
+        }
+        return exists;
+    }
+
+    @Override
+    public synchronized void save(Recipe recipe) {
+        final Recipe previous = getRecipe(recipe.getRecipeId());
+        getCollection().add(recipe);
+        try {
+            persist();
+        }
+        catch (UncheckedIOException exception) {
+            if (previous == null) {
+                getCollection().remove(recipe.getRecipeId());
+            }
+            else {
+                getCollection().add(previous);
+            }
+            throw exception;
+        }
     }
 
     /**
@@ -111,13 +134,22 @@ public class FileRecipeDataAccessObject implements SearchRecipesDataAccessInterf
      *
      * @throws UncheckedIOException if the file cannot be written
      */
-    protected void persist() {
+    protected synchronized void persist() {
         final JSONArray array = new JSONArray();
         for (Recipe recipe : recipes.getAll()) {
             array.put(toJson(recipe));
         }
         try {
-            Files.writeString(filePath, array.toString(JSON_INDENT), StandardCharsets.UTF_8);
+            final Path destination = filePath.toAbsolutePath();
+            final Path temporaryFile = Files.createTempFile(destination.getParent(), "recipes-", ".tmp");
+            try {
+                Files.writeString(temporaryFile, array.toString(JSON_INDENT), StandardCharsets.UTF_8);
+                Files.move(temporaryFile, destination, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+            finally {
+                Files.deleteIfExists(temporaryFile);
+            }
         }
         catch (IOException ex) {
             throw new UncheckedIOException("Could not write " + filePath, ex);
