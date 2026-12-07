@@ -329,19 +329,29 @@ Source: [`docs/search-recipes-sequence.puml`](docs/search-recipes-sequence.puml)
 
 ## Screenshots
 
-_To be added before the presentation. Save each one in `docs/screenshots/` with the file name below:_
+### Add Recipe (Nick)
 
-**Add Recipe (Nick)**
-- [ ] `add-recipe-error.png`: red "Please enter the instructions." error
-- [ ] `add-recipe-saved.png`: green "Saved "Grandma's Apple Cake" with 5 ingredients" confirmation
+![Add Recipe showing the error "Please enter the instructions."](docs/screenshots/add-recipe-error.png)
+*Leaving the instructions empty shows the error "Please enter the instructions."*
 
-**Search and Discover (Ali)**
-- [ ] `search-feta.png`: searching "feta" finds Greek Salad
-- [ ] `discover-saved.png`: green "Saved ... to your recipes" confirmation
-- [ ] `discover-duplicate.png`: red "already in your recipes" message
+![Add Recipe confirming Grandma's Apple Cake was saved](docs/screenshots/add-recipe-saved.png)
+*A valid recipe is saved: "Saved "Grandma's Apple Cake" with 5 ingredients to your recipes."*
 
-**Categorize (Vedant)**
-- [ ] `categorize-updated.png`: green "Updated the category ... to "Dessert"" confirmation
+### Search and Discover (Ali)
+
+![Search My Recipes results for "feta"](docs/screenshots/search-feta.png)
+*Searching saved recipes for the ingredient "feta" finds Greek Salad and shows its details.*
+
+![Discover Recipes confirming a TheMealDB recipe was saved](docs/screenshots/discover-saved.png)
+*Saving a TheMealDB result: "Saved "Mediterranean Pasta Salad" to your recipes."*
+
+![Discover Recipes rejecting a duplicate save](docs/screenshots/discover-duplicate.png)
+*Saving the same meal again is rejected: "Mediterranean Pasta Salad" is already in your recipes.*
+
+### Categorize (Vedant)
+
+![Categorize Recipes after updating a category to Dessert](docs/screenshots/categorize-updated.png)
+*Changing a saved recipe's category: "Updated the category for "Grandma's Apple Cake" to "Dessert"."*
 
 ---
 
