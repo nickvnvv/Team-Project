@@ -1,41 +1,62 @@
 @startuml entities
 !pragma layout smetana
-title Recipe Organizer - Entities
+title Recipe Organizer - Entities and the use cases that use them
 
-class Recipe {
-  - recipeId : String
-  - name : String
-  - ingredients : List<Ingredient>
-  - instructions : String
-  - preparationTimeMinutes : int
-  - category : String
-  - source : String
-  + matches(query : String) : boolean
-  + getters()
+package "Enterprise Business Rules (entity)" #FCE4EC {
+  class Recipe {
+    - recipeId : String
+    - name : String
+    - ingredients : List<Ingredient>
+    - instructions : String
+    - preparationTimeMinutes : int
+    - category : String
+    - source : String
+    + matches(query : String) : boolean
+    + getters()
+  }
+
+  class Ingredient {
+    - name : String
+    - quantity : double
+    - unit : String
+    + getters()
+  }
+
+  class RecipeCollection {
+    - recipes : Map<String, Recipe>
+    + add(recipe : Recipe) : void
+    + remove(recipeId : String) : boolean
+    + findById(recipeId : String) : Recipe
+    + getAll() : List<Recipe>
+    + search(query : String) : List<Recipe>
+  }
+
+  class RecipeFactory <<Factory>> {
+    + create(name, ingredients, instructions, prepMinutes, category, source) : Recipe
+    + createWithId(recipeId, name, ingredients, instructions, prepMinutes, category, source) : Recipe
+  }
 }
 
-class Ingredient {
-  - name : String
-  - quantity : double
-  - unit : String
-  + getters()
-}
-
-class RecipeCollection {
-  - recipes : Map<String, Recipe>
-  + add(recipe : Recipe) : void
-  + remove(recipeId : String) : boolean
-  + findById(recipeId : String) : Recipe
-  + getAll() : List<Recipe>
-  + search(query : String) : List<Recipe>
-}
-
-class RecipeFactory <<Factory>> {
-  + create(name, ingredients, instructions, prepMinutes, category, source) : Recipe
-  + createWithId(recipeId, name, ingredients, instructions, prepMinutes, category, source) : Recipe
+package "Application Business Rules (use_case)" #FFF3E0 {
+  class AddRecipeInteractor
+  class SearchRecipesInteractor
+  class CategorizeRecipeInteractor
+  class SaveDiscoveredRecipeInteractor
+  class RecipeSummary {
+    + fromRecipe(recipe : Recipe) : RecipeSummary
+    + fromRecipes(recipes : List<Recipe>) : List<RecipeSummary>
+  }
 }
 
 Recipe "1" *-- "0..*" Ingredient : ingredients
 RecipeCollection "1" o-- "0..*" Recipe : recipes
 RecipeFactory ..> Recipe : <<creates>>
+
+AddRecipeInteractor ..> RecipeFactory : create(..., source User)
+AddRecipeInteractor ..> Ingredient : parses ingredient lines
+SearchRecipesInteractor ..> RecipeCollection : search(query)
+CategorizeRecipeInteractor ..> RecipeFactory : createWithId(..., new category)
+CategorizeRecipeInteractor ..> RecipeSummary : filtered list
+SaveDiscoveredRecipeInteractor ..> Recipe : saves mealdb-<id> recipes
+RecipeSummary ..> Recipe : read-only copy
 @enduml

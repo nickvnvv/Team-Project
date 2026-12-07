@@ -1,0 +1,122 @@
+@startuml architecture
+!pragma layout smetana
+title Recipe Organizer - Clean Architecture overview (all four use cases)
+skinparam packageStyle rectangle
+hide empty members
+top to bottom direction
+
+' Colours mark the layer: blue = frameworks & drivers, green = interface adapters,
+' orange = use cases, pink = entities.
+
+package "Add Recipe (Nick)" {
+  class AddRecipeView #E3F2FD
+  class AddRecipeController #E8F5E9
+  class AddRecipeInteractor #FFF3E0
+  interface AddRecipeDataAccessInterface #FFF3E0 {
+    + existsByName(name) : boolean
+    + save(recipe) : void
+  }
+  class AddRecipePresenter #E8F5E9
+  class AddRecipeViewModel #E8F5E9
+}
+
+package "Search Recipes (Ali)" {
+  class SearchRecipesView #E3F2FD
+  class SearchRecipesController #E8F5E9
+  class SearchRecipesInteractor #FFF3E0
+  interface SearchRecipesDataAccessInterface #FFF3E0 {
+    + getAllRecipes() : List<Recipe>
+  }
+  class SearchRecipesPresenter #E8F5E9
+  class SearchRecipesViewModel #E8F5E9
+}
+
+package "Discover Recipes (Ali)" {
+  class DiscoverRecipesView #E3F2FD
+  class "DiscoverRecipesController\nSaveDiscoveredRecipeController" as DiscoverControllers #E8F5E9
+  class "DiscoverRecipesInteractor\nSaveDiscoveredRecipeInteractor" as DiscoverInteractors #FFF3E0
+  interface DiscoverRecipesDataAccessInterface #FFF3E0 {
+    + searchExternal(keyword) : List<Recipe>
+    + findExternalById(recipeId) : Recipe
+  }
+  interface SaveDiscoveredRecipeDataAccessInterface #FFF3E0 {
+    + existsById(recipeId) : boolean
+    + save(recipe) : void
+  }
+  class "DiscoverRecipesPresenter\nSaveDiscoveredRecipePresenter" as DiscoverPresenters #E8F5E9
+  class DiscoverRecipesViewModel #E8F5E9
+}
+
+package "Categorize Recipes (Vedant)" {
+  class CategorizeRecipeView #E3F2FD
+  class CategorizeRecipeController #E8F5E9
+  class CategorizeRecipeInteractor #FFF3E0
+  interface CategorizeRecipeDataAccessInterface #FFF3E0 {
+    + getRecipe(recipeId) : Recipe
+    + updateRecipe(recipe) : boolean
+    + getAllRecipes() : List<Recipe>
+  }
+  class CategorizeRecipePresenter #E8F5E9
+  class CategorizeRecipeViewModel #E8F5E9
+}
+
+package "Shared data access (data_access)" {
+  class FileRecipeDataAccessObject <<recipes.json>> #E3F2FD
+  class MealDbRecipeDataAccessObject <<Adapter: TheMealDB>> #E3F2FD
+}
+
+package "Entities (entity)" {
+  class Recipe #FCE4EC
+  class Ingredient #FCE4EC
+  class RecipeCollection #FCE4EC
+  class RecipeFactory <<Factory>> #FCE4EC
+}
+
+AddRecipeView --> AddRecipeController
+AddRecipeController --> AddRecipeInteractor
+AddRecipeInteractor --> AddRecipeDataAccessInterface
+AddRecipeInteractor --> AddRecipePresenter
+AddRecipePresenter --> AddRecipeViewModel
+
+SearchRecipesView --> SearchRecipesController
+SearchRecipesController --> SearchRecipesInteractor
+SearchRecipesInteractor --> SearchRecipesDataAccessInterface
+SearchRecipesInteractor --> SearchRecipesPresenter
+SearchRecipesPresenter --> SearchRecipesViewModel
+
+DiscoverRecipesView --> DiscoverControllers
+DiscoverControllers --> DiscoverInteractors
+DiscoverInteractors --> DiscoverRecipesDataAccessInterface
+DiscoverInteractors --> SaveDiscoveredRecipeDataAccessInterface
+DiscoverInteractors --> DiscoverPresenters
+DiscoverPresenters --> DiscoverRecipesViewModel
+
+CategorizeRecipeView --> CategorizeRecipeController
+CategorizeRecipeController --> CategorizeRecipeInteractor
+CategorizeRecipeInteractor --> CategorizeRecipeDataAccessInterface
+CategorizeRecipeInteractor --> CategorizeRecipePresenter
+CategorizeRecipePresenter --> CategorizeRecipeViewModel
+
+AddRecipeDataAccessInterface <|.. FileRecipeDataAccessObject
+SearchRecipesDataAccessInterface <|.. FileRecipeDataAccessObject
+SaveDiscoveredRecipeDataAccessInterface <|.. FileRecipeDataAccessObject
+CategorizeRecipeDataAccessInterface <|.. FileRecipeDataAccessObject
+DiscoverRecipesDataAccessInterface <|.. MealDbRecipeDataAccessObject
+
+FileRecipeDataAccessObject ..> RecipeCollection
+MealDbRecipeDataAccessObject ..> RecipeFactory
+RecipeCollection o-- Recipe
+Recipe *-- Ingredient
+RecipeFactory ..> Recipe
+
+legend right
+  Arrows inside a column: View -> Controller -> Interactor
+  (through its InputBoundary) -> Presenter (through its
+  OutputBoundary) -> ViewModel, which notifies the View.
+  Interactors only see their own DataAccessInterface;
+  the DAOs in the outer layer implement them (DIP + ISP).
+  app.AppBuilder wires every column together.
+  Blue = frameworks & drivers, green = interface adapters,
+  orange = use cases, pink = entities.
+endlegend
+@enduml
