@@ -19,6 +19,11 @@ name or ingredient, organize them into categories, and discover new meals from t
 [TheMealDB](https://www.themealdb.com/api.php) recipe database. The collection is stored
 locally in `recipes.json`, so it is still there the next time the app starts.
 
+The final app implements **four use cases** (Add Recipe, Search Recipes, Categorize Recipes and
+Discover Recipes), each reachable from the navigation bar. The interface uses the
+[FlatLaf](https://www.formdev.com/flatlaf/) look and feel with our own colour theme
+(`view.Theme`), installed in `app.Main`.
+
 The code follows **Clean Architecture** and **SOLID**: business rules (entities and use
 cases) know nothing about Swing, files or the network.
 
@@ -109,11 +114,12 @@ Main Flow:
 
 | Team Member | MVP Use Case | Issue | Status |
 |-------------|--------------|-------|--------|
-| Ali Ismail | Project base (entities, persistence, app shell) | #6 | Done, in review (PR #7) |
-| Nick Vatev | Add Recipe | #1 | Done, in review (PR #11) |
-| Ali Ismail | Search Recipes | #4 | Done, in review (PR #8) |
-| Vedant Kansara | Categorize Recipes | #2 | Done. Assign or change a saved recipe's category, keep the change across restarts, and filter saved recipes by category. |
-| Ali Ismail | Discover Recipes (TheMealDB) | #5 | Done, in review (PR #9) |
+| Ali Ismail | Project base (entities, persistence, app shell) | #6 | Done, merged (PR #7) |
+| Nick Vatev | Add Recipe | #1 | Done, merged (PR #11) |
+| Ali Ismail | Search Recipes | #4 | Done, merged (PRs #8 and #10) |
+| Vedant Kansara | Categorize Recipes | #2 | Done, merged (PR #12). Assign or change a saved recipe's category, keep the change across restarts, and filter saved recipes by category. |
+| Ali Ismail | Discover Recipes (TheMealDB) | #5 | Done, merged (PR #9) |
+| Ali Ismail | UI theme (FlatLaf) for all four views | | Done, merged (PR #13) |
 | TBD | Edit or Delete Recipe | #3 | Post-MVP |
 
 ---
@@ -162,10 +168,10 @@ six sample recipes.
 src/main/java
 ├── app/                 AppBuilder (wires everything together) and Main
 ├── entity/              Enterprise business rules: Recipe, Ingredient, RecipeCollection, RecipeFactory
-├── use_case/            Application business rules, one sub-package per use case
+├── use_case/            Application business rules, one sub-package per use case (+ shared RecipeSummary)
 ├── interface_adapter/   Controllers, Presenters, ViewModels/States, ViewManagerModel
 ├── data_access/         Implementations of the use cases' data access interfaces (file, API)
-└── view/                Swing panels, ViewManager (CardLayout) and NavigationBar
+└── view/                Swing panels, ViewManager (CardLayout), NavigationBar and the FlatLaf Theme
 src/test/java            JUnit 5 tests, mirroring the main packages
 recipes.json             The saved recipe collection
 mystyle.xml              Checkstyle configuration (CSC207 rules)
@@ -185,8 +191,9 @@ interfaces they own (Dependency Inversion), so they can be tested with fakes.
 
 ## How to Add Your Use Case
 
-This is the checklist for adding a new use case (Nick: Add Recipe, Vedant: Categorize
-Recipes). Work on your own branch, e.g. `feature/add-recipe`, and open a PR.
+This is the checklist we followed to add a use case (Nick: Add Recipe, Vedant: Categorize
+Recipes; both are now merged). It still applies to future use cases such as Edit or Delete
+Recipe. Work on your own branch, e.g. `feature/add-recipe`, and open a PR.
 
 1. **Use case layer:** create `src/main/java/use_case/<your_use_case>/` with
    `XInputData`, `XInputBoundary` (`void execute(XInputData)`), `XOutputData`,
@@ -281,35 +288,70 @@ which is how the tests swap in fakes.
   anonymous presenter classes that assert on the output. The Discover tests use a
   `FakeRecipeApi`, so **no test touches the network**.
 - `mvn test` writes the JaCoCo report to `target/site/jacoco/index.html`.
-- Current line coverage: **100%** for `entity`, `use_case`, `use_case.search_recipes`,
-  `use_case.discover_recipes` and `use_case.add_recipe`.
+- **80 tests**, all passing (`mvn verify` prints `Tests run: 80, Failures: 0` and `BUILD SUCCESS`).
+- Current line coverage: **100%** for `entity`, `use_case`, `use_case.add_recipe`,
+  `use_case.search_recipes`, `use_case.categorize_recipes` and `use_case.discover_recipes`.
 - `mvn verify` also runs Checkstyle (`mystyle.xml`), currently with **0 violations**.
 
 ---
 
 ## Design Diagrams
 
-PlantUML sources are in [`docs/`](docs/). To view them, open them in IntelliJ with the
-*PlantUML Integration* plugin, or paste them into https://www.plantuml.com/plantuml.
+The PlantUML sources are in [`docs/`](docs/) and each one is rendered to a PNG next to it.
+To re-render after a change, run `plantuml -tpng docs/*.puml` (install with
+`brew install plantuml`), or open the `.puml` files in IntelliJ with the *PlantUML Integration* plugin.
 
-| Diagram | File |
-|---------|------|
-| UML class diagram of the entities | [`docs/entities.puml`](docs/entities.puml) |
-| Search Recipes Clean Architecture engine | [`docs/search-recipes-ca.puml`](docs/search-recipes-ca.puml) |
-| Search Recipes sequence diagram | [`docs/search-recipes-sequence.puml`](docs/search-recipes-sequence.puml) |
+### Clean Architecture overview (all four use cases)
+Each column is one use case, from its Swing view down to its data access interface. The two
+DAOs implement those interfaces, and `app.AppBuilder` wires everything together.
+Source: [`docs/architecture.puml`](docs/architecture.puml)
+
+![Clean Architecture overview of the four use cases](docs/architecture.png)
+
+### Entities
+The entity classes and the use case interactors (Add Recipe, Search, Categorize, Save Discovered)
+that create, search or update them.
+Source: [`docs/entities.puml`](docs/entities.puml)
+
+![UML class diagram of the entities](docs/entities.png)
+
+### Search Recipes: Clean Architecture engine
+Source: [`docs/search-recipes-ca.puml`](docs/search-recipes-ca.puml)
+
+![Search Recipes Clean Architecture engine](docs/search-recipes-ca.png)
+
+### Search Recipes: sequence diagram
+Source: [`docs/search-recipes-sequence.puml`](docs/search-recipes-sequence.puml)
+
+![Search Recipes sequence diagram](docs/search-recipes-sequence.png)
 
 ---
 
 ## Screenshots
 
-_To be added before the presentation (save them in `docs/screenshots/`):_
-- [ ] Search My Recipes: results for "tomato" with a recipe's details open
-- [ ] Search My Recipes: "No recipes found" message
-- [ ] Discover Recipes: TheMealDB results for "pasta"
-- [ ] Discover Recipes: "Saved ... to your recipes." confirmation
-- [ ] Discover Recipes: error message with the network turned off
-- [ ] Add Recipe form (Nick)
-- [ ] Categorize / filter by category (Vedant)
+### Add Recipe (Nick)
+
+![Add Recipe showing the error "Please enter the instructions."](docs/screenshots/add-recipe-error.png)
+*Leaving the instructions empty shows the error "Please enter the instructions."*
+
+![Add Recipe confirming Grandma's Apple Cake was saved](docs/screenshots/add-recipe-saved.png)
+*A valid recipe is saved: "Saved "Grandma's Apple Cake" with 5 ingredients to your recipes."*
+
+### Search and Discover (Ali)
+
+![Search My Recipes results for "feta"](docs/screenshots/search-feta.png)
+*Searching saved recipes for the ingredient "feta" finds Greek Salad and shows its details.*
+
+![Discover Recipes confirming a TheMealDB recipe was saved](docs/screenshots/discover-saved.png)
+*Saving a TheMealDB result: "Saved "Mediterranean Pasta Salad" to your recipes."*
+
+![Discover Recipes rejecting a duplicate save](docs/screenshots/discover-duplicate.png)
+*Saving the same meal again is rejected: "Mediterranean Pasta Salad" is already in your recipes.*
+
+### Categorize (Vedant)
+
+![Categorize Recipes after updating a category to Dessert](docs/screenshots/categorize-updated.png)
+*Changing a saved recipe's category: "Updated the category for "Grandma's Apple Cake" to "Dessert"."*
 
 ---
 
@@ -326,5 +368,5 @@ _To be added before the presentation (save them in `docs/screenshots/`):_
 ---
 
 ## Notes
-- Team agreements are in [TeamContract.md](TeamContract.md) (draft, to be completed by the team).
+- Team agreements are in [TeamContract.md](TeamContract.md) (answers drafted; each member still needs to sign).
 - Pull requests are reviewed by at least one teammate before merging into `main`.
